@@ -398,13 +398,13 @@ class RankingService:
             hashlib.md5(candidate.id.encode(), usedforsecurity=False).hexdigest()[:8],
             16,
         )
-        random.seed(seed_hash)
+        rng = random.Random(seed_hash)
         
         # Base scores: always generate fresh heuristic scores for unscored candidates
         is_pending = getattr(candidate, 'scoringMethod', 'pending') == 'pending'
-        base_novelty = 5.0 + random.uniform(1.0, 4.0) if is_pending else candidate.novelty
-        base_feasibility = 5.0 + random.uniform(1.0, 4.0) if is_pending else candidate.feasibility
-        base_impact = 5.0 + random.uniform(1.0, 4.0) if is_pending else candidate.impact
+        base_novelty = 5.0 + rng.uniform(1.0, 4.0) if is_pending else candidate.novelty
+        base_feasibility = 5.0 + rng.uniform(1.0, 4.0) if is_pending else candidate.feasibility
+        base_impact = 5.0 + rng.uniform(1.0, 4.0) if is_pending else candidate.impact
         
         # Calculate other criteria based on content analysis
         title_words = len(candidate.title.split())
@@ -416,22 +416,22 @@ class RankingService:
         
         # Clarity: based on description length and structure
         clarity_base = min(10, 4 + (problem_words / 20) + (insight_words / 15))
-        clarity = clarity_base + random.uniform(-0.5, 0.5)
+        clarity = clarity_base + rng.uniform(-0.5, 0.5)
         
         # Risk: inverse of identified risks (more risks identified = better risk awareness)
-        risk_base = 6.0 + (1.0 if has_risks else -1.0) + random.uniform(-1.0, 1.0)
+        risk_base = 6.0 + (1.0 if has_risks else -1.0) + rng.uniform(-1.0, 1.0)
         
         # Alignment: based on seed query word overlap
         seed_words = set(seed_query.lower().split())
         title_overlap = len(seed_words & set(candidate.title.lower().split()))
         problem_overlap = len(seed_words & set(candidate.problem.lower().split()))
-        alignment = min(10, 5 + title_overlap * 1.5 + problem_overlap * 0.5 + random.uniform(-0.5, 0.5))
+        alignment = min(10, 5 + title_overlap * 1.5 + problem_overlap * 0.5 + rng.uniform(-0.5, 0.5))
         
         # Reference support
-        ref_support = min(10, 4 + ref_count * 0.8 + random.uniform(-0.5, 0.5))
+        ref_support = min(10, 4 + ref_count * 0.8 + rng.uniform(-0.5, 0.5))
         
         # Experiment specificity
-        exp_spec = 5.0 + (2.0 if has_experiments else 0) + random.uniform(-0.5, 1.0)
+        exp_spec = 5.0 + (2.0 if has_experiments else 0) + rng.uniform(-0.5, 1.0)
         
         criteria = {
             "novelty": CriterionScore(round(base_novelty, 1), "Heuristic assessment", 0.6),

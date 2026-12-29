@@ -5,6 +5,7 @@ Verifies that the heuristic ranking service produces varied scores
 across multiple candidates — i.e., not all candidates get the same score.
 """
 
+import random
 import sys
 import os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
@@ -132,6 +133,19 @@ def test_heuristic_scores_are_not_all_equal():
     print("PASS: test_heuristic_scores_are_not_all_equal")
 
 
+def test_heuristic_scoring_preserves_global_random_state():
+    service = RankingService()
+    candidates = [_make_candidate(0), _make_candidate(1)]
+    state = random.getstate()
+
+    forward = service._heuristic_rank(candidates, "graph neural networks", "algorithm")
+    assert random.getstate() == state
+
+    backward = service._heuristic_rank(candidates[::-1], "graph neural networks", "algorithm")
+    assert random.getstate() == state
+    assert forward == backward[::-1]
+
+
 def test_overall_score_uses_all_8_criteria():
     """overallScore must reflect all 8 criteria, not just 3."""
     c = IdeaCandidate(
@@ -200,4 +214,5 @@ if __name__ == "__main__":
     test_overall_score_uses_all_8_criteria()
     test_score_breakdown_structure()
     test_heuristic_scores_are_not_all_equal()
+    test_heuristic_scoring_preserves_global_random_state()
     print("\n=== ALL RANKING TESTS PASSED ===")
