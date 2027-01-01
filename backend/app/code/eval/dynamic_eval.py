@@ -192,28 +192,23 @@ class DynamicEvaluator:
         """Parse pytest output for test counts."""
         import re
         
-        # Try to parse summary line like "5 passed, 2 failed, 1 skipped"
-        combined = stdout + stderr
-        
-        passed = 0
-        failed = 0
-        skipped = 0
-        
-        # Match patterns like "5 passed"
-        passed_match = re.search(r'(\d+)\s+passed', combined)
-        if passed_match:
-            passed = int(passed_match.group(1))
-        
-        failed_match = re.search(r'(\d+)\s+failed', combined)
-        if failed_match:
-            failed = int(failed_match.group(1))
-        
-        skipped_match = re.search(r'(\d+)\s+skipped', combined)
-        if skipped_match:
-            skipped = int(skipped_match.group(1))
-        
-        return {"passed": passed, "failed": failed, "skipped": skipped}
-    
+        counts = {"passed": 0, "failed": 0, "skipped": 0}
+        # Pytest -q omits the '=' border. Read the last summary only, since
+        # parametrized test IDs and captured logs can also contain counts.
+        for line in reversed((stdout + "\n" + stderr).splitlines()):
+            line = re.sub(r"\x1b\[[0-9;]*m", "", line)
+            summary = re.fullmatch(
+                r"(no tests ran|\d+ [a-z -]+(?:, \d+ [a-z -]+)*)"
+                r" in \d+(?:\.\d+)?s(?: \([\d:]+\))?",
+                line.strip("= "),
+            )
+            if summary:
+                for number, outcome in re.findall(r"(\d+) (\w+)", summary.group(1)):
+                    if outcome in counts:
+                        counts[outcome] = int(number)
+                break
+        return counts
+
     async def evaluate(
         self,
         repo_path: str,
